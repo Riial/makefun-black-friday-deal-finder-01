@@ -4,10 +4,11 @@
 //
 // Routes:  #/                     the board
 //          #/deal/<id>           one deal's detail page
+//          #/compare              the cross-store comparison
 //          #/?q=airpods&store=Amazon&sort=savings   board with preset filters
 
 import { DEALS } from "./deals.js";
-import { detailPage, listPage, updateResultCount } from "./render.js";
+import { comparePage, detailPage, listPage, updateResultCount } from "./render.js";
 
 const view = document.getElementById("view");
 
@@ -34,7 +35,10 @@ function render() {
   window.__shotReady = false;
   const hash = location.hash || "#/";
   const dealMatch = hash.match(/^#\/deal\/([^/?]+)/);
-  if (dealMatch) {
+  if (hash === "#/compare" || hash === "#/compare/") {
+    document.title = "Compare across stores | DealDrop";
+    view.innerHTML = comparePage();
+  } else if (dealMatch) {
     const id = decodeURIComponent(dealMatch[1]);
     const found = DEALS.find((d) => d.id === id);
     document.title = `${found ? found.product : "Deal not found"} | DealDrop`;

@@ -28,6 +28,16 @@ const checkedLabel = (iso) =>
     timeZone: "Asia/Jakarta",
   }) + " WIB";
 
+// A source URL is shown as its host name, linked to the source itself, so a
+// shopper can open the page the price was read in.
+const sourceLabel = (url) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
 const BADGE_CLASS = { "NEW LOW": "badge-newlow", STRONG: "badge-strong", ROUTINE: "badge-routine" };
 
 function badge(signal) {
@@ -54,7 +64,8 @@ function dealCard(deal) {
     </div>
     <p class="save-line">You save ${usd(savings(deal))}</p>
     <p class="evidence">${escape(deal.signalEvidence)}</p>
-    <p class="checked-line">Checked ${checkedLabel(deal.checkedAt)} &middot; ${escape(deal.source)}</p>
+    ${deal.note ? `<p class="deal-note">Note: ${escape(deal.note)}</p>` : ""}
+    <p class="checked-line">Checked ${checkedLabel(deal.checkedAt)} &middot; Source: <a href="${escape(deal.source)}" target="_blank" rel="noopener">${escape(sourceLabel(deal.source))}</a></p>
     <div class="card-actions">
       ${storeAction(deal)}
       <a class="detail-link" href="#/deal/${encodeURIComponent(deal.id)}">Full details &amp; price check &rarr;</a>
@@ -63,10 +74,17 @@ function dealCard(deal) {
 }
 
 function compareSection(deals) {
-  const groups = groupByProduct(deals).filter((g) => g.offers.length > 0);
+  const groups = groupByProduct(deals).filter((g) => g.offers.length > 1);
   if (groups.length === 0) return "";
-  const multi = groups.filter((g) => g.offers.length > 1);
-  const rows = groups
+  return `<section class="section">
+    <h2>Compare across stores</h2>
+    <p class="sub">${groups.length} product${groups.length > 1 ? "s" : ""} sold at more than one store — cheapest first. <a href="#/compare">See the full comparison &rarr;</a></p>
+    ${compareGroupsHtml(groups)}
+  </section>`;
+}
+
+function compareGroupsHtml(groups) {
+  return groups
     .map((group) => {
       const best = group.offers[0].salePrice;
       const offers = group.offers
@@ -83,10 +101,17 @@ function compareSection(deals) {
       return `<article class="compare-group"><h3>${escape(group.product)}</h3><div class="compare-offers">${offers}</div></article>`;
     })
     .join("");
+}
+
+// The full cross-store comparison as its own page, so the whole board of
+// same-product prices is visible in one screenshot.
+export function comparePage() {
+  const groups = groupByProduct(DEALS).filter((g) => g.offers.length > 1);
   return `<section class="section">
+    <p><a class="back" href="#/">&larr; All deals</a></p>
     <h2>Compare across stores</h2>
-    <p class="sub">${multi.length > 0 ? `${multi.length} product${multi.length > 1 ? "s" : ""} sold at more than one store — cheapest first.` : "The same product at every store that sells it, cheapest first."}</p>
-    ${rows}
+    <p class="sub">${groups.length} products sold at more than one store. Every offer is a verified deal of its own — cheapest first, with the store link beside each price.</p>
+    ${compareGroupsHtml(groups)}
   </section>`;
 }
 
@@ -187,7 +212,8 @@ export function detailPage(id) {
     <dl>
       <dt>Verdict</dt><dd>${escape(deal.signal)} — ${escape(deal.signalEvidence)}</dd>
       <dt>Checked</dt><dd>${checkedLabel(deal.checkedAt)}</dd>
-      <dt>Read in</dt><dd>${escape(deal.source)}. ${escape(deal.sourceNote)}</dd>
+      <dt>Read in</dt><dd><a href="${escape(deal.source)}" target="_blank" rel="noopener">${escape(sourceLabel(deal.source))}</a>. ${escape(deal.sourceNote)}</dd>
+      ${deal.note ? `<dt>Note</dt><dd>${escape(deal.note)}</dd>` : ""}
       <dt>Usual price</dt><dd>${usd(deal.usualPrice)}</dd>
       <dt>Sale price</dt><dd>${usd(deal.salePrice)}</dd>
     </dl>

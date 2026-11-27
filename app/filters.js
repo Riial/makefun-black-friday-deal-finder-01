@@ -49,17 +49,26 @@ export function sortDeals(deals, sort) {
 }
 
 // Group offers of the same product so shoppers can compare stores side by
-// side. The key is the product name, lowercased and stripped of store-only
-// wording; offers inside a group are cheapest first.
+// side. The key is the deal's `group` field (the builder's canonical product
+// key, since stores name the same product differently); without one it falls
+// back to the normalised product name. Offers inside a group are cheapest
+// first, and the group takes the shortest of its stores' product names.
 export function groupByProduct(deals) {
   const groups = new Map();
   for (const deal of deals) {
-    const key = deal.product.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
+    const key =
+      deal.group ||
+      deal.product.toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim();
     if (!groups.has(key)) groups.set(key, { product: deal.product, offers: [] });
     groups.get(key).offers.push(deal);
   }
   const list = [...groups.values()];
-  for (const group of list) group.offers.sort((a, b) => a.salePrice - b.salePrice);
+  for (const group of list) {
+    group.offers.sort((a, b) => a.salePrice - b.salePrice);
+    group.product = group.offers
+      .map((o) => o.product)
+      .sort((a, b) => a.length - b.length)[0];
+  }
   list.sort((a, b) => discountPct(b.offers[0]) - discountPct(a.offers[0]));
   return list;
 }
